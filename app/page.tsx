@@ -5,9 +5,10 @@ import { Box, Typography, Divider, IconButton } from '@mui/material';
 import { Add, Menu as MenuIcon } from '@mui/icons-material';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { useWebSocket } from '@/hooks/useWebSocket';
+import { useUserStore } from '@/store/useUserStore';
 import { conversationService } from '@/services/conversation.service';
 import { messageService } from '@/services/message.service';
-import { ConversationDetailResponse, ChatMessageResponse, MessageType } from '@/types';
+import { ConversationDetailResponse, ChatMessageResponse, MessageType, PresenceEvent, ConversationType } from '@/types';
 import ConversationList from '@/components/chat/ConversationList';
 import MessageList from '@/components/chat/MessageList';
 import MessageInput from '@/components/chat/MessageInput';
@@ -18,6 +19,7 @@ import ChatPlaceholder from '@/components/chat/ChatPlaceholder';
 
 export default function HomePage() {
   const { isAuthenticated } = useAuthGuard();
+  const { user: currentUser } = useUserStore();
   
   const [conversations, setConversations] = useState<ConversationDetailResponse[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
@@ -28,12 +30,57 @@ export default function HomePage() {
   const [showSidebar, setShowSidebar] = useState(true);
   const [showNewConversation, setShowNewConversation] = useState(false);
 
-  // Connect WebSocket và subscribe
-  useWebSocket((message: ChatMessageResponse) => {
-    if (selectedConversation && message.conversationId === selectedConversation) {
-      setMessages((prev) => [...prev, message]);
+  // Connect WebSocket và subscribe tin nhắn & trạng thái người dùng
+  useWebSocket(
+    (message: ChatMessageResponse) => {
+      if (selectedConversation && message.conversationId === selectedConversation) {
+        setMessages((prev) => [...prev, message]);
+      }
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === message.conversationId
+            ? {
+                ...c,
+                lastMessageContent: message.content,
+                lastMessageTime: message.createdAt,
+              }
+            : c
+        )
+      );
+    },
+    (presence: PresenceEvent) => {
+      setConversations((prevConversations) =>
+        prevConversations.map((conv) => {
+          if (conv.conversationType === ConversationType.PRIVATE) {
+            const isTargetUser = currentUser?.userId
+              ? conv.participantInfo?.some(
+                  (p) => p.userId === presence.userId && p.userId !== currentUser.userId
+                )
+              : conv.participantInfo?.some((p) => p.userId === presence.userId);
+
+            if (isTargetUser) {
+              return {
+                ...conv,
+                isOnline: presence.isOnline,
+                lastOnlineAt: presence.isOnline ? null : presence.lastOnlineAt,
+              };
+            }
+            return conv;
+          } else {
+            const hasParticipant = conv.participantInfo?.some(
+              (p) => p.userId === presence.userId && p.userId !== currentUser?.userId
+            );
+            if (!hasParticipant) return conv;
+
+            return {
+              ...conv,
+              isOnline: presence.isOnline ? true : conv.isOnline,
+            };
+          }
+        })
+      );
     }
-  });
+  );
 
   // Load conversations
   useEffect(() => {

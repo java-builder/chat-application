@@ -67,3 +67,10 @@ export interface MessageMediaRequest {
   mediaUrl: string;
   mediaType: string;
 }
+
+export interface PresenceEvent {
+  userId: string;
+  isOnline: boolean;
+  lastOnlineAt: string | null;
+}
+

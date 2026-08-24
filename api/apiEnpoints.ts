@@ -14,7 +14,7 @@ export const API_ENDPOINTS = {
   },
   MESSAGES: {
     SEND: '/api/v1/chat-messages',
-    GET_BY_CONVERSATION: (conversationId: string) => 
+    GET_BY_CONVERSATION: (conversationId: string) =>
       `/api/v1/chat-messages/conversations/${conversationId}/messages`,
   },
 } as const;

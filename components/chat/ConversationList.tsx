@@ -152,7 +152,7 @@ export default function ConversationList({
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {conv.isOnline ? 'Online' : 'Offline'}
+                    {conv.isOnline ? 'Online' : conv.lastOnlineAt || 'Offline'}
                   </Typography>
                 </Box>
               </Box>

@@ -1,15 +1,21 @@
 import { useEffect, useState, useRef } from 'react';
 import { websocketService } from '@/services/websocket.service';
 
-export const useWebSocket = (onMessage?: (message: any) => void) => {
+export const useWebSocket = (
+  onMessage?: (message: any) => void,
+  onPresence?: (presence: any) => void
+) => {
   const [connected, setConnected] = useState(false);
-  const subscriptionRef = useRef<any>(null);
+  const messageSubRef = useRef<any>(null);
+  const presenceSubRef = useRef<any>(null);
   const onMessageRef = useRef(onMessage);
+  const onPresenceRef = useRef(onPresence);
 
   // Update ref khi callback thay đổi
   useEffect(() => {
     onMessageRef.current = onMessage;
-  }, [onMessage]);
+    onPresenceRef.current = onPresence;
+  }, [onMessage, onPresence]);
 
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
@@ -17,19 +23,25 @@ export const useWebSocket = (onMessage?: (message: any) => void) => {
 
     websocketService.connect(token, () => {
       setConnected(true);
-      
-      subscriptionRef.current = websocketService.subscribe(
+
+      messageSubRef.current = websocketService.subscribe(
         '/user/queue/messages',
         (message) => onMessageRef.current?.(message)
+      );
+
+      presenceSubRef.current = websocketService.subscribe(
+        '/topic/presence',
+        (presence) => onPresenceRef.current?.(presence)
       );
     });
 
     return () => {
-      subscriptionRef.current?.unsubscribe();
+      messageSubRef.current?.unsubscribe();
+      presenceSubRef.current?.unsubscribe();
       websocketService.disconnect();
       setConnected(false);
     };
-  }, []); // Chỉ chạy 1 lần
+  }, []);
 
   return { connected };
 };
