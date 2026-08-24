@@ -6,11 +6,9 @@ import com.javabuilder.chatapp.dto.response.CreateConversationResponse;
 import com.javabuilder.chatapp.dto.response.ParticipantResponse;
 import com.javabuilder.chatapp.entity.Conversation;
 import com.javabuilder.chatapp.service.UserSessionService;
+import com.javabuilder.chatapp.utils.DateTimeUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
-import java.time.Duration;
-import java.time.Instant;
 
 @Component
 @RequiredArgsConstructor
@@ -70,7 +68,7 @@ public class ConversationMapper {
                         String otherUserId = p.getUser().getId();
                         boolean isOnline = userSessionService.isOnline(p.getUser().getId());
                         String lastOnlineAt = userSessionService.getPresence(otherUserId)
-                                .map(presence -> formatLastOnlineAt(presence.getLastOnlineAt()))
+                                .map(presence -> DateTimeUtils.formatLastOnlineAt(presence.getLastOnlineAt()))
                                 .orElse(null);
 
                         response.setIsOnline(isOnline);
@@ -102,17 +100,6 @@ public class ConversationMapper {
                     .orElse(null);
         }
         return conversation.getName();
-    }
-
-    private String formatLastOnlineAt(Instant lastOnlineAt) {
-        if (lastOnlineAt == null) return null;
-
-        long minutes = Duration.between(lastOnlineAt, Instant.now()).toMinutes();
-
-        if (minutes < 1)    return "Vừa hoạt động xong";
-        if (minutes < 60)   return "Hoạt động " + minutes + " phút trước";
-        if (minutes < 1440) return "Hoạt động " + (minutes / 60) + " giờ trước";
-        return "Hoạt động " + (minutes / 1440) + " ngày trước";
     }
 
 }
